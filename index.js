@@ -32,8 +32,7 @@ function findImageUrl(value) {
 
 const itemCatalogUrl = 'https://raw.githubusercontent.com/WFCD/warframe-items/refs/tags/v1.1275.74/data/json/All.json';
 const itemImageBaseUrl = 'https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/';
-const warframeApiProxyUrl = 'https://proxy.corsfix.com/?url=';
-const warframeApiProxyKey = process.env.WARFRAME_API_PROXY_KEY || '';
+const warframeApiProxyUrl = process.env.WARFRAME_API_PROXY_URL || 'https://r.jina.ai/http://';
 let itemCatalogCache = null;
 
 async function fetchWarframeApi(targetUrl, options = {}) {
@@ -50,15 +49,10 @@ async function fetchWarframeApi(targetUrl, options = {}) {
 		console.warn('Direct Warframe API fetch failed, retrying with CORS proxy:', error.message);
 	}
 
-	const proxyUrl = new URL(warframeApiProxyUrl + encodeURIComponent(directUrl.toString()));
+	const proxyUrl = `${warframeApiProxyUrl}${directUrl.host}${directUrl.pathname}${directUrl.search}`;
 	const proxyResponse = await fetch(proxyUrl.toString(), {
 		...options,
-		headers: {
-			...headers,
-			'x-corsfix-key': warframeApiProxyKey,
-			'x-forwarded-host': directUrl.host,
-			'x-forwarded-proto': directUrl.protocol.replace(':', ''),
-		},
+		headers,
 	});
 
 	if (!proxyResponse.ok) {
@@ -66,6 +60,23 @@ async function fetchWarframeApi(targetUrl, options = {}) {
 	}
 
 	return proxyResponse;
+}
+
+async function parseWarframeJsonResponse(response) {
+	const body = await response.text();
+	try {
+		const parsedBody = JSON.parse(body);
+		if (typeof parsedBody?.data?.content === 'string') {
+			return JSON.parse(parsedBody.data.content);
+		}
+		return parsedBody;
+	} catch {
+		// Jina's text response includes a short metadata preamble before the JSON.
+	}
+
+	const jsonStart = body.search(/[\[{]/);
+	if (jsonStart === -1) throw new Error('Warframe API returned invalid JSON');
+	return JSON.parse(body.slice(jsonStart));
 }
 
 async function fetchWarframeItems() {
@@ -309,7 +320,7 @@ app.get('/loadout', async (request, reply) => {
 
 	let profile;
 	try {
-		profile = await profileResponse.json();
+		profile = await parseWarframeJsonResponse(profileResponse);
 	} catch {
 		return reply.code(502).send({ error: 'Warframe profile API returned invalid JSON' });
 	}
