@@ -180,7 +180,7 @@ async function buildLoadoutHtml(profileResult) {
 		const catalogItem = itemType ? await resolveCatalogItem(itemType) : null;
 		const customItemName = getCustomItemName(slotItem, value);
 		const originalItemName = catalogItem?.name || formatItemName(slotItem) || formatItemName(value.ItemId);
-		const itemLabel = customItemName ? `${customItemName} | ${originalItemName}` : originalItemName;
+		const itemLabel = customItemName ? `"${customItemName}" ${originalItemName}` : originalItemName;
 		const imageUrl = catalogItem?.imageName ? `${itemImageBaseUrl}${catalogItem.imageName}` : '';
 		const isLastSingleItem = rows.length === 4; // 5 total items -> last item spans both columns
 
