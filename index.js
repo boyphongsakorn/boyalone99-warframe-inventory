@@ -124,6 +124,15 @@ function formatItemName(value) {
 	return 'Unknown';
 }
 
+function getCustomItemName(...items) {
+	for (const item of items) {
+		const customName = item?.ItemName;
+		if (typeof customName === 'string' && customName.trim()) return customName.trim();
+	}
+
+	return null;
+}
+
 function getUniqueInventoryEntries(profileResult) {
 	const inventory = profileResult?.LoadOutInventory ?? {};
 	return [
@@ -166,7 +175,7 @@ async function buildLoadoutHtml(profileResult) {
 		if (!slotItem) continue;
 		const itemType = slotItem?.ItemType ?? null;
 		const catalogItem = itemType ? await resolveCatalogItem(itemType) : null;
-		const itemLabel = catalogItem?.name || formatItemName(slotItem) || formatItemName(value.ItemId);
+		const itemLabel = getCustomItemName(slotItem, value) || catalogItem?.name || formatItemName(slotItem) || formatItemName(value.ItemId);
 		const imageUrl = catalogItem?.imageName ? `${itemImageBaseUrl}${catalogItem.imageName}` : '';
 		const isLastSingleItem = rows.length === 4; // 5 total items -> last item spans both columns
 
