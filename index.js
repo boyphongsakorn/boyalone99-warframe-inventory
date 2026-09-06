@@ -313,7 +313,7 @@ async function buildLoadoutHtml(profileResult) {
 		</head>
 		<body>
 			<div class="panel">
-				<h1>Current Loadout</h1>
+				<h1>Loadout ตอนนี้</h1>
 				<ul>
 					${rows.join('')}
 				</ul>
