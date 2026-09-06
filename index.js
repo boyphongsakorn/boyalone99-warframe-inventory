@@ -33,6 +33,8 @@ function findImageUrl(value) {
 const itemCatalogUrl = 'https://raw.githubusercontent.com/WFCD/warframe-items/refs/tags/v1.1275.74/data/json/All.json';
 const itemImageBaseUrl = 'https://raw.githubusercontent.com/wfcd/warframe-items/master/data/img/';
 const warframeApiProxyUrl = process.env.WARFRAME_API_PROXY_URL || 'https://r.jina.ai/http://';
+const warframeApiCacheTtlMs = 5 * 60 * 1000;
+const profileCache = new Map();
 let itemCatalogCache = null;
 
 async function fetchWarframeApi(targetUrl, options = {}) {
@@ -155,6 +157,18 @@ function findItemByType(entries, itemType) {
 function findItemById(entries, itemId) {
 	if (!itemId || !itemId.$oid) return null;
 	return entries.find((item) => item.ItemId && item.ItemId.$oid === itemId.$oid) ?? null;
+}
+
+function getCachedProfile(targetUrl) {
+	const cachedProfile = profileCache.get(targetUrl);
+	if (!cachedProfile) return null;
+
+	if (cachedProfile.expiresAt <= Date.now()) {
+		profileCache.delete(targetUrl);
+		return null;
+	}
+
+	return cachedProfile.data;
 }
 
 async function resolveCatalogItem(itemType) {
@@ -313,30 +327,36 @@ app.get('/loadout', async (request, reply) => {
 	const url = new URL(profileUrl);
 	url.searchParams.set('playerId', playerId);
 
-	let profileResponse;
-	try {
-		profileResponse = await fetchWarframeApi(url.toString(), {
-			headers: { accept: 'application/json', 'user-agent': 'warframe-loadout-proxy/1.0' },
-		});
-		// profileResponse = await fetch(url.toString(), {
-		// 	headers: { accept: 'application/json', 'user-agent': 'warframe-loadout-proxy/1.0' },
-		// });
-	} catch (error) {
-		return reply.code(502).send({ error: 'Could not reach the Warframe profile API', message: error.message });
-	}
+	const profileTargetUrl = url.toString();
+	let profile = getCachedProfile(profileTargetUrl);
 
-	if (!profileResponse.ok) {
-		return reply.code(502).send({
-			error: 'Warframe profile API returned an error',
-			status: profileResponse.status,
-		});
-	}
+	if (!profile) {
+		let profileResponse;
+		try {
+			profileResponse = await fetchWarframeApi(profileTargetUrl, {
+				headers: { accept: 'application/json', 'user-agent': 'warframe-loadout-proxy/1.0' },
+			});
+		} catch (error) {
+			return reply.code(502).send({ error: 'Could not reach the Warframe profile API', message: error.message });
+		}
 
-	let profile;
-	try {
-		profile = await parseWarframeJsonResponse(profileResponse);
-	} catch {
-		return reply.code(502).send({ error: 'Warframe profile API returned invalid JSON' });
+		if (!profileResponse.ok) {
+			return reply.code(502).send({
+				error: 'Warframe profile API returned an error',
+				status: profileResponse.status,
+			});
+		}
+
+		try {
+			profile = await parseWarframeJsonResponse(profileResponse);
+		} catch {
+			return reply.code(502).send({ error: 'Warframe profile API returned invalid JSON' });
+		}
+
+		profileCache.set(profileTargetUrl, {
+			data: profile,
+			expiresAt: Date.now() + warframeApiCacheTtlMs,
+		});
 	}
 
 	const wantsHtml = Object.prototype.hasOwnProperty.call(request.query, 'html');
