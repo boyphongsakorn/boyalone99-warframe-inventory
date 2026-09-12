@@ -245,6 +245,11 @@ async function buildLoadoutHtml(profileResult) {
 					border-radius: 18px;
 					box-shadow: 0 0 0 2px rgba(125, 211, 252, 0.12);
 					overflow: hidden;
+					animation: slide-in-from-right 500ms ease-out both;
+				}
+				@keyframes slide-in-from-right {
+					from { transform: translateX(100vw); }
+					to { transform: translateX(0); }
 				}
 				h1 {
 					margin: 0 0 14px;
