@@ -32,31 +32,31 @@ cron.schedule('*/5 * * * *', async () => {
 				if (currentLoadoutHash !== lastLoadoutHash) {
 					lastLoadoutHash = currentLoadoutHash;
 					console.log('Loadout has been updated.');
-					const raw = JSON.stringify({
-						"action": {
-							"name": "WarframeChange"
-						}
-					});
-					fetch('http://192.168.31.141:7474/DoAction', {
-						method: 'POST',
-						headers: {
-							'Content-Type': 'application/json'
-						},
-						body: raw
-					})
-						.then(async (response) => {
-							const text = await response.text();
-							if (!response.ok) {
-								throw new Error(`HTTP ${response.status}: ${text}`);
-							}
-							return text ? JSON.parse(text) : null;
-						})
-						.then((data) => {
-							console.log('Action response:', data);
-						})
-						.catch((error) => {
-							console.error('Error sending action request:', error);
-						});
+					// const raw = JSON.stringify({
+					// 	"action": {
+					// 		"name": "WarframeChange"
+					// 	}
+					// });
+					// fetch('http://192.168.31.141:7474/DoAction', {
+					// 	method: 'POST',
+					// 	headers: {
+					// 		'Content-Type': 'application/json'
+					// 	},
+					// 	body: raw
+					// })
+					// 	.then(async (response) => {
+					// 		const text = await response.text();
+					// 		if (!response.ok) {
+					// 			throw new Error(`HTTP ${response.status}: ${text}`);
+					// 		}
+					// 		return text ? JSON.parse(text) : null;
+					// 	})
+					// 	.then((data) => {
+					// 		console.log('Action response:', data);
+					// 	})
+					// 	.catch((error) => {
+					// 		console.error('Error sending action request:', error);
+					// 	});
 				}
 			})
 	} else {
